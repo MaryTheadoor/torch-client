@@ -69,18 +69,20 @@ record enough evidence that a maintainer can reproduce the result.
 ## Version control
 
 Local work is on `android/performance` with source fixes and documentation in
-separate commits. A GitHub fork has not been created yet because `gh` is not
-authenticated in this environment. Once a fork exists, add it as a remote and push
-the branch:
+separate commits.
+
+- Upstream: `torch-client/torch-client` — remote `origin`
+- Personal fork: `MaryTheadoor/torch-client` — remote `fork` (SSH)
+- Branch: `android/performance`, pushed to `fork`
+
+The commits are authored as the local agent identity (`DSH Agent`); amend the
+author/committer before publishing if desired. The fork remote uses SSH, so
+configure your SSH key or agent before fetching/pushing from a new shell.
 
 ```sh
-gh auth login
-gh repo fork torch-client/torch-client --remote=true --clone=false
+git fetch fork
 git push -u fork android/performance
 ```
-
-Until then the branch and commits are local. The commits are authored as the local
-agent identity; amend the author/committer before publishing if desired.
 
 ## Reproducing the measurements
 
