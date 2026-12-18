@@ -2,7 +2,7 @@ pub mod cull;
 pub mod draw;
 pub mod pools;
 
-use std::sync::atomic::{AtomicU64, AtomicUsize};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use bevy::prelude::*;
@@ -257,6 +257,17 @@ impl Plugin for TerrainPoolPlugin {
     }
 }
 
+static GPU_CULLING_UNAVAILABLE: AtomicBool = AtomicBool::new(false);
+
+/// Whether GPU terrain culling is known not to be usable on the active adapter.
+///
+/// Qualcomm's Android Vulkan drivers can return a stale indirect count when a
+/// compute shader writes the count buffer just before a render pass. The CPU
+/// (direct) path is used instead on those devices.
+pub(crate) fn gpu_culling_unavailable() -> bool {
+    GPU_CULLING_UNAVAILABLE.load(Ordering::Relaxed)
+}
+
 fn decide_tier(world: &World) -> (TerrainTier, &'static str) {
     use crate::gui::TerrainCulling;
     use bevy::render::renderer::RenderDevice;
@@ -265,14 +276,16 @@ fn decide_tier(world: &World) -> (TerrainTier, &'static str) {
     let adapter = world.resource::<bevy::render::renderer::RenderAdapter>();
     let culling = crate::gui::saved_terrain_culling();
     let suspect = indirect_suspect(&adapter.get_info());
+    GPU_CULLING_UNAVAILABLE.store(suspect, Ordering::Relaxed);
     let why = match culling {
         TerrainCulling::Auto if suspect => "auto: Adreno",
         TerrainCulling::Auto => "auto",
+        TerrainCulling::Gpu if suspect => "gpu unsupported: Adreno",
         TerrainCulling::Gpu | TerrainCulling::Cpu => "setting",
     };
     let forced_direct = crate::platform::env::flag("MC_TERRAIN_DIRECT")
         || culling == TerrainCulling::Cpu
-        || (culling == TerrainCulling::Auto && suspect);
+        || suspect;
     let storage_ok = device.limits().max_storage_buffers_per_shader_stage >= 4;
     let indirect_ok = world
         .resource::<bevy::render::renderer::RenderAdapter>()

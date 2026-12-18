@@ -54,6 +54,7 @@
   "options_screen.terrain_culling.gpu": "GPU",
   "options_screen.terrain_culling.cpu": "CPU",
   "options_screen.terrain_culling.restart": "%s (restart)",
+  "options_screen.terrain_culling.unavailable": "%s (off)",
   "options_screen.lod.header": "Far terrain",
   "options_screen.lod.hint_1": "Real blocks draw to Render Distance, low-detail terrain to",
   "options_screen.lod.hint_2": "LOD Distance, from chunks the server sent this session.",

@@ -1909,21 +1909,29 @@ pub fn draw_video(p: &mut Painter, state: &mut GuiState, ctx: &ScreenCtx) {
     {
         use crate::gui::TerrainCulling;
         let chosen = state.options.terrain_culling;
+        let unavailable = crate::renderer::terrain_pool::gpu_culling_unavailable();
         let caption = match chosen {
             TerrainCulling::Auto => TERRAIN_CULLING_AUTO.get(),
             TerrainCulling::Gpu => TERRAIN_CULLING_GPU.get(),
             TerrainCulling::Cpu => TERRAIN_CULLING_CPU.get(),
         };
-        let caption =
-            if crate::gui::startup_terrain_culling().is_some_and(|running| running != chosen) {
-                crate::lang::trf!("options_screen.terrain_culling.restart", caption)
-            } else {
-                caption.to_string()
-            };
+        let caption = if unavailable && chosen == TerrainCulling::Gpu {
+            crate::lang::trf!("options_screen.terrain_culling.unavailable", caption)
+        } else if crate::gui::startup_terrain_culling().is_some_and(|running| running != chosen) {
+            crate::lang::trf!("options_screen.terrain_culling.restart", caption)
+        } else {
+            caption.to_string()
+        };
         let label = generic_value(TERRAIN_CULLING.get(), &caption);
         let (x, y) = cell(1.0, Y_CHUNK_FADE_ROW);
         if Button::new(x, y, COLUMN_W, WIDGET_HEIGHT, &label).draw(p, ctx) {
-            state.options.terrain_culling = chosen.next();
+            let mut next = chosen.next();
+            // The driver cannot use the GPU path here; do not let the setting
+            // cycle select it.
+            if unavailable && next == TerrainCulling::Gpu {
+                next = next.next();
+            }
+            state.options.terrain_culling = next;
             crate::gui::save_options(&state.options);
         }
     }
