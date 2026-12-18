@@ -359,8 +359,7 @@ where
                         let mut query = ecs.query::<Option<&S>>();
                         let Ok(Some(first_bot_state)) = query.get(&ecs, first_bot.entity) else {
                             error!(
-                                "the first bot ({} / {}) is missing the required state component! none of the client handler functions will be called.",
-                                first_bot.username(),
+                                "the first bot ({}) is missing the required state component! none of the client handler functions will be called.",
                                 first_bot.entity
                             );
                             continue;
@@ -378,8 +377,7 @@ where
                                 hash_map::Entry::Vacant(e) => {
                                     let Ok(Some(state)) = query.get(&ecs, bot.entity) else {
                                         error!(
-                                            "one of our bots ({} / {}) is missing the required state component! its client handler function will not be called.",
-                                            bot.username(),
+                                            "one of our bots ({}) is missing the required state component! its client handler function will not be called.",
                                             bot.entity
                                         );
                                         continue;

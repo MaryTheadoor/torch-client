@@ -98,8 +98,12 @@ impl Swarm {
         let bots_tx = self.bots_tx.clone();
 
         let join_opts = join_opts.clone();
+        // Keep our own copy of the account. The `Account` component is removed
+        // from the client entity when it disconnects, so looking it up from the
+        // ECS while forwarding `Event::Disconnect` can panic.
+        let account = account.clone();
         task::spawn_local(Self::event_copying_task(
-            rx, swarm_tx, bots_tx, cloned_bot, join_opts,
+            rx, swarm_tx, bots_tx, cloned_bot, account, join_opts,
         ));
 
         client
@@ -110,6 +114,7 @@ impl Swarm {
         swarm_tx: mpsc::UnboundedSender<SwarmEvent>,
         bots_tx: mpsc::UnboundedSender<(Option<crate::Event>, Client)>,
         bot: Client,
+        account: Account,
         join_opts: JoinOpts,
     ) {
         while let Some(event) = rx.recv().await {
@@ -150,10 +155,15 @@ impl Swarm {
                     "Sending SwarmEvent::Disconnect due to receiving an Event::Disconnect from client {}",
                     bot.entity
                 );
-                let account = bot.account();
+                if bot.component::<Account>().is_err() {
+                    warn!(
+                        "client {} has already lost its Account component when disconnecting",
+                        bot.entity
+                    );
+                }
                 swarm_tx
                     .send(SwarmEvent::Disconnect(
-                        Box::new(account),
+                        Box::new(account.clone()),
                         Box::new(join_opts.clone()),
                     ))
                     .unwrap();
